@@ -40,8 +40,10 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 300), // Aumentado a 5 minutos para jobs largos
             'after_commit' => false,
+            // Optimizaciones para alta carga
+            'block_for' => 5, // Esperar hasta 5 segundos por un job antes de hacer polling
         ],
 
         'beanstalkd' => [

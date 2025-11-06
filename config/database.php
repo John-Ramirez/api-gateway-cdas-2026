@@ -93,6 +93,17 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DATA_STORAGE_DB_PREFIX', 'public'), // Esquema en PostgreSQL
             'sslmode' => 'prefer',
+            // Optimizaciones para alta carga (100k solicitudes diarias)
+            'options' => extension_loaded('pdo_pgsql') ? array_filter([
+                PDO::ATTR_PERSISTENT => false, // No usar conexiones persistentes para evitar problemas de concurrencia
+                PDO::ATTR_EMULATE_PREPARES => false, // Usar prepared statements nativos
+                PDO::ATTR_TIMEOUT => 30, // Timeout de 30 segundos
+            ]) : [],
+            // Configuración de pool de conexiones (si se usa pgbouncer o similar)
+            'pool' => [
+                'min' => env('DB_POOL_MIN', 5),
+                'max' => env('DB_POOL_MAX', 20),
+            ],
         ],
 
         // Conexión para las tablas de configuración de vehículos (mismo servidor, esquema diferente)
