@@ -300,10 +300,12 @@ class VehiculoController extends Controller
 
                     // PASO 3: Solo si pasa TODAS las validaciones, verificar si el vehículo ya existe (duplicado)
                     // Un vehículo es repetido si coinciden: fecha_hora_inicio_prueba, placa, numero_serie_fisico, numero_consecutivo_prueba
+                    // Optimizado: usar select('id') para solo obtener el ID y mejorar rendimiento
                     $existe = Vehiculo::where('fecha_hora_inicio_prueba', $vehiculoData['fecha_hora_inicio_prueba'] ?? null)
                         ->where('placa', $vehiculoData['placa'] ?? null)
                         ->where('numero_serie_fisico', $vehiculoData['numero_serie_fisico'] ?? null)
                         ->where('numero_consecutivo_prueba', $vehiculoData['numero_consecutivo_prueba'] ?? null)
+                        ->select('id')
                         ->first();
 
                     if ($existe) {

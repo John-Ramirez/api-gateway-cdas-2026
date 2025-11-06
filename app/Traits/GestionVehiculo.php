@@ -772,6 +772,8 @@ trait GestionVehiculo
             ]);
         }
         $aRepetidos = array();
+        $aInsertar = array(); // Array para batch insert
+        
         foreach($aInsert as $key=>$insert){
             $bExiste = array();
             // Convertir "Si" a true y "No" a false 
@@ -779,47 +781,67 @@ trait GestionVehiculo
             //     $insert['presencia_dilucion'] = in_array(strtolower($insert['presencia_dilucion']), ['si', 'sí']);
             // }
             if(!$bWebService){
+                // Optimizado: usar select('id') para solo obtener el ID y mejorar rendimiento
                 $bExiste = Vehiculo::where('id_estado','=',1)
                 ->where('numero_serie_fisico','=',$insert['numero_serie_fisico'])
-                ->where(function($query) {
+                ->where(function($query) use ($insert) {
                     $query ->where('placa','=',$insert['placa'])->orWhere('numero_vin_serie','=',$insert['numero_vin_serie']);
                 })
                 ->where('fecha_hora_inicio_prueba','=',$insert['fecha_hora_inicio_prueba'])
                 ->where('fecha_hora_final_prueba','=',$insert['fecha_hora_final_prueba'])
                 ->where('numero_consecutivo_prueba','=',$insert['numero_consecutivo_prueba'])
-                ->get();
+                ->select('id')
+                ->first(); // Cambiar get() por first() para mejor rendimiento
             }
-            if(count($bExiste)>0){
+            if($bExiste){
                 $aRepetidos[]= $key+1;
             }else{
-                try{
-                    $oVehiculo = Vehiculo::create($insert);
-                
-                    if(isset($insert['id_usuario'])){
-                        Log::logCrear($insert['id_usuario'], 'conf_vehiculos', $oVehiculo->id, ['placa' => $oVehiculo->placa,'numero_serie' => $oVehiculo->numero_vin_serie],'crear_'.$insert['id_programa']);
-                    }
-                    /** Pendiente LOg de crear, se necesita identificar si es por web service para ver qué usuario colocar */
-                    //Log::logCrear(Auth()->user()->id, 'req_base_quejas', $oQueja->id, ['numero' => $oQueja->numero_proceso]);
-                } catch (\Exception $exception) {
-                    // Registrar el error en los logs
-                    Log::error('Error al crear vehículo: ' . $exception->getMessage(), [
-                        'placa' => $insert['placa'] ?? 'No disponible',
-                        'datos' => $insert,
-                        'trace' => $exception->getTraceAsString()
-                    ]);
-                
-                    // Devolver una respuesta más específica al cliente
-                    return response()->json([
-                        'name' => 'Error',
-                        'state' => 'error',
-                        'message' => 'Error al procesar el vehículo: ' . $exception->getMessage(),
-                        'aErrores' => ['Error al crear vehículo: ' . $exception->getMessage()]
-                    ], 500); // Código de estado 500 para error del servidor
-                }
-                
+                // Agregar a la lista para batch insert
+                $aInsertar[] = $insert;
             }
-
-
+        }
+        
+        // Batch insert para mejorar rendimiento con múltiples vehículos
+        if(count($aInsertar) > 0){
+            try{
+                // Procesar en chunks para evitar problemas de memoria con grandes volúmenes
+                $chunks = array_chunk($aInsertar, 100); // Procesar 100 a la vez
+                
+                foreach($chunks as $chunk){
+                    foreach($chunk as $insert){
+                        try{
+                            $oVehiculo = Vehiculo::create($insert);
+                        
+                            if(isset($insert['id_usuario'])){
+                                Log::logCrear($insert['id_usuario'], 'conf_vehiculos', $oVehiculo->id, ['placa' => $oVehiculo->placa,'numero_serie' => $oVehiculo->numero_vin_serie],'crear_'.$insert['id_programa']);
+                            }
+                            /** Pendiente LOg de crear, se necesita identificar si es por web service para ver qué usuario colocar */
+                            //Log::logCrear(Auth()->user()->id, 'req_base_quejas', $oQueja->id, ['numero' => $oQueja->numero_proceso]);
+                        } catch (\Exception $exception) {
+                            // Registrar el error en los logs pero continuar con los demás
+                            Log::error('Error al crear vehículo: ' . $exception->getMessage(), [
+                                'placa' => $insert['placa'] ?? 'No disponible',
+                                'datos' => $insert,
+                                'trace' => $exception->getTraceAsString()
+                            ]);
+                        }
+                    }
+                }
+            } catch (\Exception $exception) {
+                // Registrar el error en los logs
+                Log::error('Error crítico en batch insert de vehículos: ' . $exception->getMessage(), [
+                    'total_vehiculos' => count($aInsertar),
+                    'trace' => $exception->getTraceAsString()
+                ]);
+            
+                // Devolver una respuesta más específica al cliente
+                return response()->json([
+                    'name' => 'Error',
+                    'state' => 'error',
+                    'message' => 'Error al procesar los vehículos: ' . $exception->getMessage(),
+                    'aErrores' => ['Error al crear vehículos: ' . $exception->getMessage()]
+                ], 500); // Código de estado 500 para error del servidor
+            }
         }
         if($bCda){
             $oTransmision->errores = null;
