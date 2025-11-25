@@ -1,0 +1,13 @@
+# Deshabilitar el listado de directorios
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Redirigir todas las solicitudes al directorio public/
+    # Si la solicitud no es para public/, redirigirla allí
+    RewriteCond %{REQUEST_URI} !^/api-cdas/public/
+    RewriteCond %{REQUEST_URI} !^/api-cdas/public$
+    RewriteCond %{REQUEST_URI} ^/api-cdas/
+    RewriteRule ^api-cdas/(.*)$ public/$1 [L]
+</IfModule>
