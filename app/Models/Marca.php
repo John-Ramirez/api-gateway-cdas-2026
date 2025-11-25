@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Marca extends Model
 {
-    protected $connection = 'fuentes_moviles';
+    protected $connection = 'data_storage';
     protected $table = 'conf_marcas';
     
     protected $fillable = [

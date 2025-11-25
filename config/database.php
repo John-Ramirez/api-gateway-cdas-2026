@@ -97,7 +97,7 @@ return [
             'options' => extension_loaded('pdo_pgsql') ? array_filter([
                 PDO::ATTR_PERSISTENT => false, // No usar conexiones persistentes para evitar problemas de concurrencia
                 PDO::ATTR_EMULATE_PREPARES => false, // Usar prepared statements nativos
-                PDO::ATTR_TIMEOUT => 30, // Timeout de 30 segundos
+                PDO::ATTR_TIMEOUT => 5, // Timeout de 5 segundos (optimizado)
             ]) : [],
             // Configuración de pool de conexiones (si se usa pgbouncer o similar)
             'pool' => [
@@ -120,6 +120,33 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DATA_STORAGE_DB_PREFIX', 'fuentes_moviles'), // Esquema para tablas de configuración
             'sslmode' => 'prefer',
+        ],
+
+        // Conexión para tablas param_* en el esquema sda_conf (mismo servidor, esquema diferente)
+        'config_storage' => [
+            'driver' => 'pgsql',
+            'url' => env('DATA_STORAGE_DB_URL'),
+            'host' => env('DATA_STORAGE_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DATA_STORAGE_DB_PORT', env('DB_PORT', '5432')),
+            'database' => env('DATA_STORAGE_DB_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('DATA_STORAGE_DB_USERNAME', env('DB_USERNAME', 'postgres')),
+            'password' => env('DATA_STORAGE_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DATA_STORAGE_DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => env('CONFIG_STORAGE_DB_PREFIX', 'sda_conf'), // Esquema para tablas param_*
+            'sslmode' => 'prefer',
+            // Optimizaciones para alta carga (100k solicitudes diarias)
+            'options' => extension_loaded('pdo_pgsql') ? array_filter([
+                PDO::ATTR_PERSISTENT => false, // No usar conexiones persistentes para evitar problemas de concurrencia
+                PDO::ATTR_EMULATE_PREPARES => false, // Usar prepared statements nativos
+                PDO::ATTR_TIMEOUT => 5, // Timeout de 5 segundos (optimizado)
+            ]) : [],
+            // Configuración de pool de conexiones (si se usa pgbouncer o similar)
+            'pool' => [
+                'min' => env('DB_POOL_MIN', 5),
+                'max' => env('DB_POOL_MAX', 20),
+            ],
         ],
 
         'mariadb' => [

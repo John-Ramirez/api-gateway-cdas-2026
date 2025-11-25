@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Diccionario extends Model
 {
-    protected $connection = 'api_users';
-    protected $table = 'sda_conf.param_diccionario';
+    protected $connection = 'config_storage';
+    protected $table = 'param_diccionario';
     
     protected $fillable = [
         'id_diccionario',

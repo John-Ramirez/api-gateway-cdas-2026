@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ListaCda extends Model
 {
-    protected $connection = 'fuentes_moviles';
+    protected $connection = 'data_storage';
     protected $table = 'cda_lista';
     
     protected $fillable = [

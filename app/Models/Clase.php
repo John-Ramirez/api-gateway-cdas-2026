@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Clase extends Model
 {
-    protected $connection = 'fuentes_moviles';
+    protected $connection = 'data_storage';
     protected $table = 'conf_clases';
     
     protected $fillable = [

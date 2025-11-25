@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class UsuariosExternos extends Model
 {
-    protected $connection = 'fuentes_moviles';
+    protected $connection = 'data_storage';
     protected $table = 'usuarios_externos';
     
     protected $fillable = [
