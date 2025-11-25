@@ -76,3 +76,5 @@ try {
 
 echo "\n✅ Verificación completada\n";
 
+
+

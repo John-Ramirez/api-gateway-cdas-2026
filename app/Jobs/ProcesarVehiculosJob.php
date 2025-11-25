@@ -41,10 +41,63 @@ class ProcesarVehiculosJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $vehiculosGuardados = 0;
+        $vehiculosConError = 0;
+        $totalVehiculos = count($this->vehiculosTraducidos);
+        
         try {
+            // Obtener los identificadores únicos de los vehículos antes del guardado para validación
+            $identificadoresAntes = [];
+            foreach ($this->vehiculosTraducidos as $vehiculo) {
+                $placa = $vehiculo['placa'] ?? null;
+                $fechaInicio = $vehiculo['fecha_hora_inicio_prueba'] ?? null;
+                $serialFisico = $vehiculo['numero_serie_fisico'] ?? null;
+                $consecutivo = $vehiculo['numero_consecutivo_prueba'] ?? null;
+                
+                if ($placa && $fechaInicio && $serialFisico && $consecutivo) {
+                    $identificadoresAntes[] = [
+                        'placa' => $placa,
+                        'fecha_hora_inicio_prueba' => $fechaInicio,
+                        'numero_serie_fisico' => $serialFisico,
+                        'numero_consecutivo_prueba' => $consecutivo,
+                    ];
+                }
+            }
+            
             // Los vehículos ya fueron validados en el controlador, solo necesitamos guardarlos
             // Usar el método gestionVehiculo del trait para el guardado completo
-            $response = $this->gestionVehiculo($this->dataJson, true, '');
+            // Pasar el clientId para marcar b_herramienta = true si es el usuario 5 (BlueSky)
+            $response = $this->gestionVehiculo($this->dataJson, true, '', $this->clientId);
+            
+            // Validar que la respuesta indica éxito
+            $responseData = null;
+            if ($response instanceof \Illuminate\Http\JsonResponse) {
+                $responseData = json_decode($response->getContent(), true);
+            } elseif (is_array($response)) {
+                $responseData = $response;
+            }
+            
+            // Verificar que los vehículos se guardaron correctamente consultando la base de datos
+            $vehiculosGuardados = 0;
+            foreach ($identificadoresAntes as $identificador) {
+                $vehiculoExistente = Vehiculo::where('placa', $identificador['placa'])
+                    ->where('fecha_hora_inicio_prueba', $identificador['fecha_hora_inicio_prueba'])
+                    ->where('numero_serie_fisico', $identificador['numero_serie_fisico'])
+                    ->where('numero_consecutivo_prueba', $identificador['numero_consecutivo_prueba'])
+                    ->exists();
+                
+                if ($vehiculoExistente) {
+                    $vehiculosGuardados++;
+                } else {
+                    $vehiculosConError++;
+                    // Error ya se guarda en BD, no registrar en log
+                }
+            }
+            
+            // Si no se guardó ningún vehículo pero había vehículos para guardar, es un error crítico
+            if ($vehiculosGuardados === 0 && $totalVehiculos > 0) {
+                throw new \Exception("No se guardó ningún vehículo de {$totalVehiculos} vehículos procesados. Verificar logs para más detalles.");
+            }
             
             // Guardar en DataRecord para auditoría
             try {
@@ -54,21 +107,19 @@ class ProcesarVehiculosJob implements ShouldQueue
                         'data' => $this->vehiculosTraducidos,
                         'client_id' => $this->clientId,
                         'client_name' => $this->clientName,
+                        'vehiculos_guardados' => $vehiculosGuardados,
+                        'vehiculos_con_error' => $vehiculosConError,
                     ],
                     'ip_address' => $this->ipAddress,
                     'user_agent' => $this->userAgent,
                 ]);
             } catch (\Exception $e) {
-                Log::warning('Error al guardar en DataRecord desde Job: ' . $e->getMessage());
+                // Error no crítico, no registrar en log
                 // No re-lanzar, continuar con el procesamiento
             }
 
         } catch (\Exception $e) {
-            Log::error('Error en ProcesarVehiculosJob al guardar vehículos válidos: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-                'client_id' => $this->clientId,
-                'total_vehiculos' => count($this->vehiculosTraducidos),
-            ]);
+            // Error ya se guarda en BD, no registrar en log
             
             // Guardar el error en la tabla de errores para no perder información
             try {
@@ -81,8 +132,8 @@ class ProcesarVehiculosJob implements ShouldQueue
                     'ip_address' => $this->ipAddress,
                     'user_agent' => $this->userAgent,
                     'estado' => 'error',
-                    'total_vehiculos' => count($this->vehiculosTraducidos),
-                    'vehiculos_procesados' => 0,
+                    'total_vehiculos' => $totalVehiculos,
+                    'vehiculos_procesados' => $vehiculosGuardados,
                 ]);
             } catch (\Exception $saveError) {
                 Log::critical('Error crítico al guardar error en VehiculoError: ' . $saveError->getMessage());

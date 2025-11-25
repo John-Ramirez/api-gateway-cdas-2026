@@ -41,13 +41,6 @@ class GuardarErrorJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            Log::info('GuardarErrorJob iniciado', [
-                'client_id' => $this->clientId,
-                'total_vehiculos' => $this->totalVehiculos,
-                'total_errores' => count($this->errores),
-                'total_repetidos' => count($this->repetidos),
-            ]);
-            
             // Comprimir el JSON
             $compressed = gzcompress($this->dataJson, 9);
             
@@ -87,18 +80,6 @@ class GuardarErrorJob implements ShouldQueue
             
             // Obtener el ID del registro insertado para confirmación
             $lastId = $result[0]->id ?? null;
-            
-            Log::info('Error guardado exitosamente en vehiculos_errores', [
-                'id' => $lastId,
-                'client_id' => $this->clientId,
-                'client_name' => $this->clientName,
-                'total_vehiculos' => $this->totalVehiculos,
-                'vehiculos_procesados' => $this->vehiculosProcesados,
-                'total_errores' => count($this->errores),
-                'total_repetidos' => count($this->repetidos),
-                'estado' => $this->estado,
-                'fecha' => now()->toDateTimeString(),
-            ]);
         } catch (\Exception $e) {
             Log::error('Error crítico al guardar en VehiculoError desde Job: ' . $e->getMessage(), [
                 'client_id' => $this->clientId,

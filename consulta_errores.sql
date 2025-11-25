@@ -35,3 +35,5 @@ FROM fuentes_moviles_pruebas.vehiculos_errores
 ORDER BY created_at DESC
 LIMIT 5;
 
+
+

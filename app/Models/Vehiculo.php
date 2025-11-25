@@ -21,6 +21,27 @@ class Vehiculo extends Model
      * @var string
      */
     protected $table = 'conf_vehiculos';
+    
+    /**
+     * Boot del modelo para asegurar que siempre se use el schema correcto
+     */
+    protected static function boot()
+    {
+        parent::boot();
+        
+        // Establecer el search_path antes de cualquier operación de base de datos
+        static::creating(function ($model) {
+            $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
+            $connection = $model->getConnection();
+            $connection->statement("SET search_path TO {$schema}, public");
+        });
+        
+        static::updating(function ($model) {
+            $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
+            $connection = $model->getConnection();
+            $connection->statement("SET search_path TO {$schema}, public");
+        });
+    }
 
     protected $fillable = [
         "id_programa",

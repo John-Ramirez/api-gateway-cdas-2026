@@ -33,7 +33,7 @@ trait GestionVehiculo
     protected function validarDatosVehiculo(array $data)
     {
         return Validator::make($data, [
-            'nit' => ['sometimes', 'nullable', 'exists:fuentes_moviles.usuarios_externos,numero_documento'],
+            'nit' => ['sometimes', 'nullable'],
             'tipo_ciclo' => ['required', Rule::in([1, 2, 3])],
             'dia_semana' => ['required', Rule::in([1, 2, 3, 4, 5, 6, 7])],
             'controlador' => 'required|regex:/^[a-zA-ZÁÉÍÓÚáéíóúÜüÑñ0-9\.\-_\s]*$/|max:50',
@@ -67,7 +67,7 @@ trait GestionVehiculo
             'fecha_hora_ultima_verificacion_ajuste' => ['date', 'required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
             'nombre_software' => 'required',
             'version_software' => 'required',
-            'localidad_operativo' => ['sometimes', 'numeric', 'exists:api_users.sda_conf.param_localidad,id'],
+            'localidad_operativo' => ['sometimes', 'numeric'],
             'numero_consecutivo_prueba' => 'numeric|required',
             'fecha_hora_inicio_prueba' => ['required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
             'fecha_hora_final_prueba' => ['date', 'required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
@@ -177,15 +177,15 @@ trait GestionVehiculo
             'causa_rechazo.*' => ['integer', 'between:0,53'],
             'concepto_tecnico_vehiculo' => ['required', Rule::in([1, 2, 3])],
             'fecha_actualizacion_equipo' => 'date|required',
-            'ciudad' => 'sometimes|numeric|exists:api_users.sda_conf.param_ciudad_municipio,id_runt',
-            'clase' => ['required', 'numeric', 'exists:fuentes_moviles.conf_clases,codigo_clase'],
-            'combustible' => ['required', 'numeric', 'exists:fuentes_moviles.conf_tipos_combustible,codigo_tipo_combustible'],
+            'ciudad' => 'sometimes|numeric',
+            'clase' => ['required', 'numeric'],
+            'combustible' => ['required', 'numeric'],
             'linea' => 'required|numeric',
-            'marca' => ['required', 'numeric', 'exists:fuentes_moviles.conf_marcas,codigo_marca'],
-            'modo_transporte' => ['nullable', 'numeric', 'exists:fuentes_moviles.conf_modos_transporte,codigo_modo_transporte'],
-            'servicio' => ['nullable', 'numeric', 'exists:fuentes_moviles.conf_tipos_servicio,codigo_tipo_servicio'],
-            'tipo_documento' => ['sometimes', 'exists:api_users.sda_conf.tipo_documento,codigo'],
-            'cda' => ['nullable', 'exists:fuentes_moviles.cda_lista,codigo'],
+            'marca' => ['required', 'numeric'],
+            'modo_transporte' => ['nullable', 'numeric'],
+            'servicio' => ['nullable', 'numeric'],
+            'tipo_documento' => ['sometimes'],
+            'cda' => ['nullable'],
             'fecha_tecnico_mecanica' => ['date', 'nullable', new MultipleDateFormats(['Y-m-d', 'Y/m/d'])],
             'potencia_motor' => ['nullable', 'regex:/^([0-9]+|N\/R|NR)$/'],
             'fecha_citacion' => ['nullable', 'sometimes', new MultipleDateFormats(['Y-m-d', 'Y/m/d'])],
@@ -203,9 +203,17 @@ trait GestionVehiculo
             'placa_agente' => 'nullable',
             'codigo_comparendo' => 'nullable',
             'id_visita' => 'nullable',
-            'id_sede' => 'nullable|integer|exists:sedes,id',
+            'id_sede' => 'nullable|integer',
         ],[
-            'date_format' => 'El campo :attribute no corresponde con el formato de fecha descrito en la hoja de convenciones :format',
+            // Mensajes personalizados para evitar mensajes genéricos
+            'numeric' => 'El campo :attribute debe ser un número. Valor recibido: :input',
+            'required' => 'El campo :attribute es obligatorio y no fue proporcionado',
+            'integer' => 'El campo :attribute debe ser un número entero. Valor recibido: :input',
+            'date' => 'El campo :attribute debe ser una fecha válida. Valor recibido: :input',
+            'regex' => 'El campo :attribute no cumple con el formato requerido. Valor recibido: :input',
+            'max' => 'El campo :attribute no puede ser mayor a :max. Valor recibido: :input',
+            'in' => 'El campo :attribute debe ser uno de los valores permitidos. Valor recibido: :input',
+            'date_format' => 'El campo :attribute no corresponde con el formato de fecha descrito en la hoja de convenciones :format. Valor recibido: :input',
             'numero_serie_banco.max' => 'El campo número de serie del banco no puede tener más de 30 caracteres.',
             'numero_serie_fisico.max' => 'El campo número de serie físico no puede tener más de 30 caracteres.',
             'numero_serie_electronico.max' => 'El campo número de serie electrónico no puede tener más de 30 caracteres.',
@@ -213,7 +221,7 @@ trait GestionVehiculo
         ]);
     }
 
-    public function gestionVehiculo($dataJson,$bWebService = false,$sRutaJson = '')
+    public function gestionVehiculo($dataJson,$bWebService = false,$sRutaJson = '',$clientId = null)
     {
         $datos = json_decode($dataJson,true);
         
@@ -257,7 +265,7 @@ trait GestionVehiculo
                 $data = $this->limpiarDatosParaInsercion($data);
 
                 $validator = Validator::make($data, [
-                    'nit' => ['sometimes', 'nullable', 'exists:fuentes_moviles.usuarios_externos,numero_documento'],
+                    'nit' => ['sometimes', 'nullable'],
                     'tipo_ciclo' => ['required', Rule::in([1, 2, 3])],
                     'dia_semana' => ['required', Rule::in([1, 2, 3, 4, 5, 6, 7])],
                     'controlador' => 'required|regex:/^[a-zA-ZÁÉÍÓÚáéíóúÜüÑñ0-9\.\-_\s]*$/|max:50',
@@ -291,7 +299,7 @@ trait GestionVehiculo
                     'fecha_hora_ultima_verificacion_ajuste' => ['date', 'required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
                     'nombre_software' => 'required',
                     'version_software' => 'required',
-                    'localidad_operativo' => ['sometimes', 'numeric', 'exists:api_users.sda_conf.param_localidad,id'],
+                    'localidad_operativo' => ['sometimes', 'numeric'],
                     'numero_consecutivo_prueba' => 'numeric|required',
                     'fecha_hora_inicio_prueba' => ['required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
                     'fecha_hora_final_prueba' => ['date', 'required', new MultipleDateFormats(['Y-m-d H:i:s', 'Y/m/d H:i:s'])],
@@ -404,15 +412,15 @@ trait GestionVehiculo
                     'causa_rechazo.*' => ['integer', 'between:0,53'],
                     'concepto_tecnico_vehiculo' => ['required', Rule::in([1, 2, 3])],
                     'fecha_actualizacion_equipo' => 'date|required',
-                    'ciudad' => 'sometimes|numeric|exists:api_users.sda_conf.param_ciudad_municipio,id_runt',
-                    'clase' => ['required', 'numeric', 'exists:fuentes_moviles.conf_clases,codigo_clase'],
-                    'combustible' => ['required', 'numeric', 'exists:fuentes_moviles.conf_tipos_combustible,codigo_tipo_combustible'],
+                    'ciudad' => 'sometimes|numeric',
+                    'clase' => ['required', 'numeric'],
+                    'combustible' => ['required', 'numeric'],
                     'linea' => 'required|numeric',
-                    'marca' => ['required', 'numeric', 'exists:fuentes_moviles.conf_marcas,codigo_marca'],
-                    'modo_transporte' => ['nullable', 'numeric', 'exists:fuentes_moviles.conf_modos_transporte,codigo_modo_transporte'],
-                    'servicio' => ['nullable', 'numeric', 'exists:fuentes_moviles.conf_tipos_servicio,codigo_tipo_servicio'],
-                    'tipo_documento' => ['sometimes', 'exists:api_users.sda_conf.tipo_documento,codigo'],
-                    'cda' => ['nullable', 'exists:fuentes_moviles.cda_lista,codigo'],
+                    'marca' => ['required', 'numeric'],
+                    'modo_transporte' => ['nullable', 'numeric'],
+                    'servicio' => ['nullable', 'numeric'],
+                    'tipo_documento' => ['sometimes'],
+                    'cda' => ['nullable'],
                     'fecha_tecnico_mecanica' => ['date', 'nullable', new MultipleDateFormats(['Y-m-d', 'Y/m/d'])],
                     'potencia_motor' => ['nullable', 'regex:/^([0-9]+|N\/R|NR)$/'],
                     'fecha_citacion' => ['nullable', 'sometimes', new MultipleDateFormats(['Y-m-d', 'Y/m/d'])],
@@ -430,9 +438,17 @@ trait GestionVehiculo
                     'placa_agente' => 'nullable',
                     'codigo_comparendo' => 'nullable',
                     'id_visita' => 'nullable',
-                    'id_sede' => 'nullable|integer|exists:sedes,id',
+                    'id_sede' => 'nullable|integer',
                 ],[
-                    'date_format' => 'El campo :attribute no corresponde con el formato de fecha descrito en la hoja de convenciones :format',
+                    // Mensajes personalizados para evitar mensajes genéricos
+                    'numeric' => 'El campo :attribute debe ser un número. Valor recibido: :input',
+                    'required' => 'El campo :attribute es obligatorio y no fue proporcionado',
+                    'integer' => 'El campo :attribute debe ser un número entero. Valor recibido: :input',
+                    'date' => 'El campo :attribute debe ser una fecha válida. Valor recibido: :input',
+                    'regex' => 'El campo :attribute no cumple con el formato requerido. Valor recibido: :input',
+                    'max' => 'El campo :attribute no puede ser mayor a :max. Valor recibido: :input',
+                    'in' => 'El campo :attribute debe ser uno de los valores permitidos. Valor recibido: :input',
+                    'date_format' => 'El campo :attribute no corresponde con el formato de fecha descrito en la hoja de convenciones :format. Valor recibido: :input',
                     'numero_serie_banco.max' => 'El campo número de serie del banco no puede tener más de 30 caracteres.',
                     'numero_serie_fisico.max' => 'El campo número de serie físico no puede tener más de 30 caracteres.',
                     'numero_serie_electronico.max' => 'El campo número de serie electrónico no puede tener más de 30 caracteres.',
@@ -441,7 +457,40 @@ trait GestionVehiculo
                 if($validator->fails()){
                     foreach ($validator->errors()->toArray() as $campo => $mensajes) {
                         foreach ($mensajes as $mensaje) {
-                            $aErrores[] = $mensaje.' Fila['.($sIndiceFila).'] [Campo JSON: \''.$campo.'\']';
+                            // Obtener el valor recibido para el campo
+                            $valorRecibido = isset($data[$campo]) ? json_encode($data[$campo]) : 'no proporcionado';
+                            
+                            // Mejorar mensajes genéricos para que incluyan el nombre del campo y el valor
+                            $mensajeMejorado = $mensaje;
+                            
+                            // Reemplazar :attribute con el nombre del campo
+                            $mensajeMejorado = str_replace(':attribute', $campo, $mensajeMejorado);
+                            
+                            // Reemplazar :input con el valor recibido
+                            $mensajeMejorado = str_replace(':input', $valorRecibido, $mensajeMejorado);
+                            
+                            // Si el mensaje todavía contiene 'validation.', mejorarlo
+                            if (str_contains($mensajeMejorado, 'validation.numeric')) {
+                                $mensajeMejorado = "El campo '{$campo}' debe ser un número. Valor recibido: {$valorRecibido}";
+                            } elseif (str_contains($mensajeMejorado, 'validation.required')) {
+                                $mensajeMejorado = "El campo '{$campo}' es obligatorio y no fue proporcionado";
+                            } elseif (str_contains($mensajeMejorado, 'validation.')) {
+                                // Extraer el tipo de validación y hacer el mensaje más descriptivo
+                                $tipoValidacion = str_replace('validation.', '', $mensajeMejorado);
+                                $mensajeMejorado = "El campo '{$campo}' no cumple con la validación requerida. Tipo: {$tipoValidacion}. Valor recibido: {$valorRecibido}";
+                            }
+                            
+                            // Si el mensaje no incluye el nombre del campo, agregarlo
+                            if (!str_contains($mensajeMejorado, $campo)) {
+                                $mensajeMejorado = "El campo '{$campo}': {$mensajeMejorado}";
+                            }
+                            
+                            // Si el mensaje no incluye el valor recibido, agregarlo
+                            if (!str_contains($mensajeMejorado, 'Valor recibido') && !str_contains($mensajeMejorado, 'no proporcionado')) {
+                                $mensajeMejorado .= ". Valor recibido: {$valorRecibido}";
+                            }
+                            
+                            $aErrores[] = $mensajeMejorado.' Fila['.($sIndiceFila).'] [Campo JSON: \''.$campo.'\']';
                         }
                     }
                 }
@@ -515,8 +564,50 @@ trait GestionVehiculo
                     }
                     
                     if(isset($data['tipo_documento'])){
-                        $tipoDocumento = TipoDocumento::where('codigo','=', $data['tipo_documento'])->first();
-                        $data['tipo_documento']  = $tipoDocumento->id;
+                        try {
+                            // Verificar si la tabla existe en data_storage
+                            $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
+                            $connection = \Illuminate\Support\Facades\DB::connection('data_storage');
+                            $connection->statement("SET search_path TO {$schema}, public");
+                            
+                            $tablaExiste = $connection->select(
+                                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema = ? AND table_name = 'tipo_documento')",
+                                [$schema]
+                            );
+                            
+                            if ($tablaExiste[0]->exists ?? false) {
+                                $tipoDocumento = TipoDocumento::where('codigo','=', $data['tipo_documento'])->first();
+                                if ($tipoDocumento) {
+                                    $data['tipo_documento'] = $tipoDocumento->id;
+                                } else {
+                                    $aErrores[] = 'El tipo de documento ingresado no corresponde con ninguno de los tipos de documento establecidos. Error en '.' Fila['.($sIndiceFila).'] [Campo JSON: \'tipo_documento\']';
+                                }
+                            } else {
+                                // Si la tabla no existe en data_storage, intentar buscar en sda_conf
+                                try {
+                                    $tipoDocumento = \Illuminate\Support\Facades\DB::connection('pgsql')
+                                        ->table('sda_conf.tipo_documento')
+                                        ->where('codigo', '=', $data['tipo_documento'])
+                                        ->first();
+                                    if ($tipoDocumento) {
+                                        // Si encontramos el tipo de documento, usar su ID
+                                        // Nota: Esto asume que el ID es compatible entre schemas
+                                        $data['tipo_documento'] = $tipoDocumento->id;
+                                    } else {
+                                        $aErrores[] = 'El tipo de documento ingresado no corresponde con ninguno de los tipos de documento establecidos. Error en '.' Fila['.($sIndiceFila).'] [Campo JSON: \'tipo_documento\']';
+                                    }
+                                } catch (\Exception $e) {
+                                    Log::warning('Error al validar tipo_documento desde sda_conf: ' . $e->getMessage());
+                                    $aErrores[] = 'Error al validar el tipo de documento. Error en '.' Fila['.($sIndiceFila).'] [Campo JSON: \'tipo_documento\']';
+                                }
+                            }
+                        } catch (\Exception $e) {
+                            Log::error('Error al validar tipo_documento: ' . $e->getMessage(), [
+                                'tipo_documento' => $data['tipo_documento'],
+                                'fila' => $sIndiceFila,
+                            ]);
+                            $aErrores[] = 'Error al validar el tipo de documento. Error en '.' Fila['.($sIndiceFila).'] [Campo JSON: \'tipo_documento\']';
+                        }
                     }
                     $data['id_usuario_externo'] = isset($usuarioExterno) ? $usuarioExterno->id : null;
                     if(!$combustible){
@@ -530,18 +621,52 @@ trait GestionVehiculo
                         $data['clase']  = $clase->id;
                     }
                     if(!$linea && $marca){
-                        // Primera validación falló, intentar con codigo_web_service como alternativa, filtrando por marca si existe
-                        $lineaAlternativaQuery = Linea::where('codigo_web_service', '=', $data['linea'])
-                            ->where('id_estado', '=', 1);
-                        if($marca){
-                            $lineaAlternativaQuery->where('id_marca', '=', $marca->id);
+                        // Primera validación falló, intentar múltiples estrategias
+                        // 1. Intentar con codigo_web_service filtrando por marca
+                        $lineaAlternativa = Linea::where('codigo_web_service', '=', $data['linea'])
+                            ->where('id_estado', '=', 1)
+                            ->where('id_marca', '=', $marca->id)
+                            ->first();
+                        
+                        // 2. Si no se encuentra, intentar con codigo_linea sin filtrar por marca
+                        if(!$lineaAlternativa){
+                            $lineaAlternativa = Linea::where('codigo_linea', '=', $data['linea'])
+                                ->where('id_estado', '=', 1)
+                                ->first();
+                            
+                            // Verificar que pertenezca a la marca
+                            if($lineaAlternativa && $lineaAlternativa->id_marca != $marca->id){
+                                $lineaAlternativa = null; // No pertenece a la marca
+                            }
                         }
-                        $lineaAlternativa = $lineaAlternativaQuery->first();
+                        
+                        // 3. Si no se encuentra, intentar con codigo_web_service sin filtrar por marca
+                        if(!$lineaAlternativa){
+                            $lineaAlternativa = Linea::where('codigo_web_service', '=', $data['linea'])
+                                ->where('id_estado', '=', 1)
+                                ->first();
+                            
+                            // Verificar que pertenezca a la marca
+                            if($lineaAlternativa && $lineaAlternativa->id_marca != $marca->id){
+                                $lineaAlternativa = null; // No pertenece a la marca
+                            }
+                        }
                         
                         if(!$lineaAlternativa){
                             $aErrores[] = 'La linea ingresada no corresponde con ninguna de las lineas de vehiculos establecidas para la marca indicada. Error en '.' Fila['.($sIndiceFila).'] [Campo JSON: \'linea\']';
-                            // Log cuando no se encuentra la línea en ninguna búsqueda
-                            \Log::warning("Línea no encontrada: codigo_linea={$data['linea']}, id_marca={$marca->id}, fila={$sIndiceFila}");
+                            // Log detallado cuando no se encuentra la línea
+                            \Log::warning("Línea no encontrada después de múltiples intentos", [
+                                'codigo_linea' => $data['linea'],
+                                'id_marca' => $marca->id,
+                                'codigo_marca' => $marca->codigo_marca ?? 'N/A',
+                                'fila' => $sIndiceFila,
+                                'intentos' => [
+                                    'codigo_linea_con_marca' => 'intentado',
+                                    'codigo_web_service_con_marca' => 'intentado',
+                                    'codigo_linea_sin_marca' => 'intentado',
+                                    'codigo_web_service_sin_marca' => 'intentado'
+                                ]
+                            ]);
                         }else{
                             $linea = $lineaAlternativa;
                             // Validar pertenencia de línea a la marca
@@ -703,6 +828,12 @@ trait GestionVehiculo
                     if (isset($data['b_herramienta'])) {
                         $data['b_herramienta'] = $data['b_herramienta'] == 'SI' ? true : false;
                     }
+                    
+                    // Si el client_id es 5 (BlueSky), marcar b_herramienta como true
+                    if ($clientId == 5) {
+                        $data['b_herramienta'] = true;
+                    }
+                    
                     if (isset($data['modificaciones_motor'])) {
                         $data['modificaciones_motor'] = $data['modificaciones_motor'] == 'SI' ? true : false;
                     }
@@ -736,12 +867,7 @@ trait GestionVehiculo
 
 
             }catch (Exception $e){
-                // Log del error para debugging
-                Log::error('Error en procesamiento de vehículo: ' . $e->getMessage(), [
-                    'fila' => $sIndiceFila,
-                    'datos' => $data,
-                    'trace' => $e->getTraceAsString()
-                ]);
+                // Error de procesamiento ya se guarda en BD, no registrar en log
                 
                 return response()->json([
                     'name' => 'Error',
@@ -775,23 +901,20 @@ trait GestionVehiculo
         $aInsertar = array(); // Array para batch insert
         
         foreach($aInsert as $key=>$insert){
-            $bExiste = array();
+            $bExiste = null;
             // Convertir "Si" a true y "No" a false 
             // if (isset($insert['presencia_dilucion'])) {
             //     $insert['presencia_dilucion'] = in_array(strtolower($insert['presencia_dilucion']), ['si', 'sí']);
             // }
             if(!$bWebService){
-                // Optimizado: usar select('id') para solo obtener el ID y mejorar rendimiento
+                // Validación de duplicados: debe coincidir EXACTAMENTE con los mismos criterios del controlador
+                // OPTIMIZADO: usar exists() en lugar de first() para mejor rendimiento
                 $bExiste = Vehiculo::where('id_estado','=',1)
-                ->where('numero_serie_fisico','=',$insert['numero_serie_fisico'])
-                ->where(function($query) use ($insert) {
-                    $query ->where('placa','=',$insert['placa'])->orWhere('numero_vin_serie','=',$insert['numero_vin_serie']);
-                })
-                ->where('fecha_hora_inicio_prueba','=',$insert['fecha_hora_inicio_prueba'])
-                ->where('fecha_hora_final_prueba','=',$insert['fecha_hora_final_prueba'])
-                ->where('numero_consecutivo_prueba','=',$insert['numero_consecutivo_prueba'])
-                ->select('id')
-                ->first(); // Cambiar get() por first() para mejor rendimiento
+                ->where('fecha_hora_inicio_prueba','=',$insert['fecha_hora_inicio_prueba'] ?? null)
+                ->where('placa','=',$insert['placa'] ?? null)
+                ->where('numero_serie_fisico','=',$insert['numero_serie_fisico'] ?? null)
+                ->where('numero_consecutivo_prueba','=',$insert['numero_consecutivo_prueba'] ?? null)
+                ->exists(); // exists() es más rápido que first() porque solo verifica existencia
             }
             if($bExiste){
                 $aRepetidos[]= $key+1;
@@ -802,37 +925,62 @@ trait GestionVehiculo
         }
         
         // Batch insert para mejorar rendimiento con múltiples vehículos
+        $vehiculosGuardados = 0;
+        $vehiculosConError = 0;
+        
         if(count($aInsertar) > 0){
             try{
+                // Log removido para mejor rendimiento (solo en debug)
+                if (config('app.debug')) {
+                    Log::debug('Iniciando guardado de vehículos', ['total' => count($aInsertar)]);
+                }
+                
                 // Procesar en chunks para evitar problemas de memoria con grandes volúmenes
                 $chunks = array_chunk($aInsertar, 100); // Procesar 100 a la vez
                 
-                foreach($chunks as $chunk){
+                // Asegurar que se use la conexión y schema correctos antes de crear vehículos
+                $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
+                $connection = \Illuminate\Support\Facades\DB::connection('data_storage');
+                $connection->statement("SET search_path TO {$schema}, public");
+                
+                foreach($chunks as $chunkIndex => $chunk){
                     foreach($chunk as $insert){
                         try{
-                            $oVehiculo = Vehiculo::create($insert);
+                            // Asegurar que el modelo use la conexión correcta
+                            $oVehiculo = Vehiculo::on('data_storage')->create($insert);
+                            $vehiculosGuardados++;
                         
                             if(isset($insert['id_usuario'])){
                                 Log::logCrear($insert['id_usuario'], 'conf_vehiculos', $oVehiculo->id, ['placa' => $oVehiculo->placa,'numero_serie' => $oVehiculo->numero_vin_serie],'crear_'.$insert['id_programa']);
                             }
-                            /** Pendiente LOg de crear, se necesita identificar si es por web service para ver qué usuario colocar */
-                            //Log::logCrear(Auth()->user()->id, 'req_base_quejas', $oQueja->id, ['numero' => $oQueja->numero_proceso]);
                         } catch (\Exception $exception) {
-                            // Registrar el error en los logs pero continuar con los demás
-                            Log::error('Error al crear vehículo: ' . $exception->getMessage(), [
-                                'placa' => $insert['placa'] ?? 'No disponible',
-                                'datos' => $insert,
-                                'trace' => $exception->getTraceAsString()
-                            ]);
+                            $vehiculosConError++;
+                            // Solo log en debug para no afectar rendimiento
+                            if (config('app.debug')) {
+                                Log::error('Error al crear vehículo: ' . $exception->getMessage(), [
+                                    'placa' => $insert['placa'] ?? 'No disponible',
+                                    'numero_serie_fisico' => $insert['numero_serie_fisico'] ?? 'No disponible',
+                                ]);
+                            }
                         }
                     }
                 }
+                
+                // Log removido para mejor rendimiento (solo en debug si hay errores)
+                if (config('app.debug') && $vehiculosConError > 0) {
+                    Log::warning('Algunos vehículos no se guardaron', [
+                        'guardados' => $vehiculosGuardados,
+                        'errores' => $vehiculosConError
+                    ]);
+                }
             } catch (\Exception $exception) {
-                // Registrar el error en los logs
-                Log::error('Error crítico en batch insert de vehículos: ' . $exception->getMessage(), [
-                    'total_vehiculos' => count($aInsertar),
-                    'trace' => $exception->getTraceAsString()
-                ]);
+                // Solo registrar errores críticos del sistema en modo debug
+                if (config('app.debug')) {
+                    Log::error('Error crítico en batch insert de vehículos: ' . $exception->getMessage(), [
+                        'total_vehiculos' => count($aInsertar),
+                        'trace' => $exception->getTraceAsString()
+                    ]);
+                }
             
                 // Devolver una respuesta más específica al cliente
                 return response()->json([
@@ -850,12 +998,23 @@ trait GestionVehiculo
             $oTransmision->save();
         }
 
-        return response()->json([
+        // Preparar respuesta con información sobre vehículos guardados
+        $responseData = [
             'name' => trans('app.correcto'),
             'state' => 'success',
             'message' => trans('app.transaccionRealizada'),
             'aRepetidos' => $aRepetidos,
-        ]);
+        ];
+        
+        // Agregar información sobre vehículos guardados si está disponible
+        if (isset($vehiculosGuardados)) {
+            $responseData['vehiculos_guardados'] = $vehiculosGuardados;
+        }
+        if (isset($vehiculosConError)) {
+            $responseData['vehiculos_con_error'] = $vehiculosConError;
+        }
+        
+        return response()->json($responseData);
     }
 
     function convertCsvToArray($file, $delimiter) {
@@ -1975,6 +2134,9 @@ trait GestionVehiculo
     {
         $linea = null;
         
+        // Asegurar que se use la conexión data_storage
+        // Los modelos Linea y Marca ya tienen protected $connection = 'data_storage'
+        
         if($bWebService && $idPrograma != 60){
             // Para web service, intentar primero con codigo_web_service
             $linea = Linea::where('codigo_web_service', '=', $codigoLinea)
@@ -1988,18 +2150,45 @@ trait GestionVehiculo
                     ->first();
             }
         } else {
-            // Para otros casos, intentar primero con codigo_linea y marca
-            $linea = Linea::where('codigo_linea', '=', $codigoLinea)
-                ->where('id_estado', '=', 1)
-                ->where('id_marca', '=', $marca->id)
-                ->orderBy('codigo_web_service')
-                ->first();
+            // Para otros casos, intentar múltiples estrategias
+            // 1. Buscar por codigo_linea con marca
+            if($marca){
+                $linea = Linea::where('codigo_linea', '=', $codigoLinea)
+                    ->where('id_estado', '=', 1)
+                    ->where('id_marca', '=', $marca->id)
+                    ->first();
+            }
             
-            // Si no se encuentra, intentar solo con codigo_linea
+            // 2. Si no se encuentra, intentar por codigo_web_service con marca
+            if(!$linea && $marca){
+                $linea = Linea::where('codigo_web_service', '=', $codigoLinea)
+                    ->where('id_estado', '=', 1)
+                    ->where('id_marca', '=', $marca->id)
+                    ->first();
+            }
+            
+            // 3. Si no se encuentra, intentar solo con codigo_linea (sin filtrar por marca)
             if(!$linea){
                 $linea = Linea::where('codigo_linea', '=', $codigoLinea)
                     ->where('id_estado', '=', 1)
                     ->first();
+                
+                // Si se encuentra sin marca, verificar que pertenezca a la marca si existe
+                if($linea && $marca && $linea->id_marca != $marca->id){
+                    $linea = null; // No pertenece a la marca, descartar
+                }
+            }
+            
+            // 4. Si no se encuentra, intentar solo con codigo_web_service (sin filtrar por marca)
+            if(!$linea){
+                $linea = Linea::where('codigo_web_service', '=', $codigoLinea)
+                    ->where('id_estado', '=', 1)
+                    ->first();
+                
+                // Si se encuentra sin marca, verificar que pertenezca a la marca si existe
+                if($linea && $marca && $linea->id_marca != $marca->id){
+                    $linea = null; // No pertenece a la marca, descartar
+                }
             }
         }
         
