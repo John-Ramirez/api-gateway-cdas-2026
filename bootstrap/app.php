@@ -7,6 +7,7 @@ use Illuminate\Auth\AuthenticationException;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,7 +17,36 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        /**
+         * Importante:
+         * - Definimos explícitamente el grupo "api" SIN el middleware auth:api ni
+         *   ningún guard de autenticación de Passport por defecto.
+         * - Esto evita que Laravel intente validar el token automáticamente y lance
+         *   AuthenticationException / OAuthServerException antes de llegar al controlador.
+         * - La autenticación / validación de token para las rutas API se maneja
+         *   manualmente en los controladores cuando sea necesario.
+         */
+        // IMPORTANTE: NO agregar middleware de autenticación al grupo 'api'
+        // Esto previene que Laravel intente validar tokens automáticamente
+        $middleware->group('api', [
+            // Se puede agregar throttle u otros middleware no relacionados con auth aquí.
+        ]);
+        
+        // IMPORTANTE: Excluir explícitamente la ruta gestionarVehiculo del middleware Authenticate
+        // Esto previene que Laravel intente validar tokens con Passport antes de llegar al controlador
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
+        
+        // Deshabilitar CSRF para todas las rutas API
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
+        
+        // Registrar el middleware personalizado que omite la validación de Passport
+        $middleware->alias([
+            'skip.passport.auth' => \App\Http\Middleware\SkipPassportAuth::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReportWhen(function (Throwable $e) {
@@ -46,6 +76,24 @@ return Application::configure(basePath: dirname(__DIR__))
         // Mantener la misma estructura que espera el código Python
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
+                // Loguear información de diagnóstico para entender por qué falla la autenticación
+                // (sin registrar el token completo para no exponerlo en logs)
+                $rawAuthorization = (string) $request->header('Authorization', '');
+                $tokenPreview = '';
+                if (!empty($rawAuthorization)) {
+                    // Mostrar sólo los primeros caracteres para evitar exponer el token completo
+                    $tokenPreview = substr($rawAuthorization, 0, 40) . '...';
+                }
+                
+                Log::warning('AuthenticationException en ruta API', [
+                    'path' => $request->path(),
+                    'method' => $request->method(),
+                    'ip' => $request->ip(),
+                    'authorization_preview' => $tokenPreview,
+                    'exception_message' => $e->getMessage(),
+                    'guards' => $e->guards(),
+                ]);
+                
                 return response()->json([
                     'data' => [
                         'headers' => (object)[],

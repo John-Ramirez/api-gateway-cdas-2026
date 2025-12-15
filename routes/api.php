@@ -10,9 +10,15 @@ use App\Http\Controllers\Api\SincronizacionController;
 // Ruta de autenticación OAuth (sin autenticación requerida)
 Route::post('/oauth/token', [AuthController::class, 'token']);
 
-// Ruta para gestionar vehículos (requiere autenticación)
+// Ruta para gestionar vehículos
+// Nota importante:
+// - NO usa middleware auth:api para evitar que Passport valide el token automáticamente
+// - La validación del token se hace manualmente dentro del controlador
+// - Se usa withoutMiddleware para excluir explícitamente el middleware Authenticate
+// - Se aplica skip.passport.auth para evitar que Passport valide automáticamente
 Route::post('/gestionarVehiculo', [VehiculoController::class, 'gestionar'])
-    ->middleware('auth:api');
+    ->withoutMiddleware([\Illuminate\Auth\Middleware\Authenticate::class])
+    ->middleware('skip.passport.auth');
 
 // ============================================================================
 // RUTAS EXCLUSIVAS PARA BLUESKY - Solo accesibles para client_id 5

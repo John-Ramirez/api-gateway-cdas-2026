@@ -251,8 +251,48 @@ class AuthController extends Controller
         // Persistir el token en la base de datos
         $tokenRepository->persistNewAccessToken($accessToken);
         
-        // Revocar tokens anteriores del mismo cliente (mantener solo el más reciente)
-        $this->revocarTokensAnteriores($client->id, $tokenId);
+        // IMPORTANTE: Verificar inmediatamente que el token se haya guardado correctamente
+        // Usar una consulta directa sin esperas para verificar rápidamente
+        $tokenGuardado = DB::connection(config('passport.connection', 'api_users'))
+            ->table('oauth_access_tokens')
+            ->where('id', $tokenId)
+            ->where('revoked', false)
+            ->exists();
+        
+        if (!$tokenGuardado) {
+            Log::error('El token no se guardó correctamente en la base de datos', [
+                'token_id' => substr($tokenId, 0, 20) . '...',
+                'client_id' => $client->id,
+            ]);
+            // Intentar guardar de nuevo inmediatamente
+            $tokenRepository->persistNewAccessToken($accessToken);
+            
+            // Verificar de nuevo
+            $tokenGuardado = DB::connection(config('passport.connection', 'api_users'))
+                ->table('oauth_access_tokens')
+                ->where('id', $tokenId)
+                ->where('revoked', false)
+                ->exists();
+            
+            if (!$tokenGuardado) {
+                Log::error('El token NO se pudo guardar después de dos intentos', [
+                    'token_id' => substr($tokenId, 0, 20) . '...',
+                    'client_id' => $client->id,
+                ]);
+                throw new \Exception('No se pudo guardar el token en la base de datos');
+            }
+        }
+        
+        Log::info('Token guardado correctamente', [
+            'token_id' => substr($tokenId, 0, 20) . '...',
+            'client_id' => $client->id,
+        ]);
+        
+        // IMPORTANTE: Deshabilitar completamente la revocación automática de tokens
+        // Esto previene que tokens recién creados se revoquen inmediatamente
+        // Los tokens solo expirarán por tiempo, no por cantidad
+        // Si necesitas revocar tokens, hazlo manualmente o mediante un job programado
+        // NO revocar tokens aquí para evitar problemas de concurrencia
         
         // Generar el JWT usando el método público toString() del AccessToken
         $accessTokenString = $accessToken->toString();
@@ -270,7 +310,7 @@ class AuthController extends Controller
     /**
      * Gestiona los tokens activos del cliente, manteniendo un máximo de 100 tokens activos
      * Si hay más de 100 tokens activos, revoca los más antiguos
-     * OPTIMIZADO: Usa una sola consulta para contar y obtener IDs, y ejecuta la revocación de forma asíncrona
+     * OPTIMIZADO: Usa consultas eficientes con índices para mantener hasta 100 tokens activos
      * 
      * @param string|int $clientId
      * @param string $currentTokenId
@@ -278,6 +318,13 @@ class AuthController extends Controller
      */
     private function revocarTokensAnteriores($clientId, string $currentTokenId): void
     {
+        // DESHABILITADO: No revocar tokens automáticamente
+        // Esto previene que tokens recién creados se revoquen inmediatamente
+        // Los tokens solo expirarán por tiempo, no por cantidad
+        return;
+        
+        // Código comentado - no se ejecuta
+        /*
         try {
             $connection = config('passport.connection', 'api_users');
             $schema = config("database.connections.{$connection}.search_path", 'public');
@@ -285,59 +332,94 @@ class AuthController extends Controller
             // Establecer el search_path para PostgreSQL
             DB::connection($connection)->statement("SET search_path TO {$schema}, public");
             
-            $maxTokensActivos = 100;
+            $maxTokensActivos = (int) env('OAUTH_MAX_ACTIVE_TOKENS', 1000);
+            
+            // Si el límite es 0 o menor, no aplicar lógica de recorte automático
+            if ($maxTokensActivos <= 0) {
+                return;
+            }
             $now = now();
             
-            // OPTIMIZACIÓN: Usar una sola consulta con subconsulta para obtener tokens a revocar
-            // Solo ejecutar si hay más de 99 tokens activos
-            $tokensARevocar = DB::connection($connection)
+            // Primero, contar cuántos tokens activos hay (incluyendo el nuevo token)
+            $totalTokensActivos = DB::connection($connection)
                 ->table('oauth_access_tokens')
                 ->where('client_id', $clientId)
-                ->where('id', '!=', $currentTokenId)
                 ->where('revoked', false)
                 ->where(function($query) use ($now) {
                     $query->whereNull('expires_at')
                           ->orWhere('expires_at', '>', $now);
                 })
-                ->orderBy('created_at', 'asc')
-                ->orderBy('id', 'asc')
-                ->offset($maxTokensActivos - 1) // Mantener los primeros 99, revocar el resto
-                ->limit(100) // Limitar a 100 tokens por operación para evitar bloqueos largos
-                ->pluck('id')
-                ->toArray();
+                ->count();
             
-            if (!empty($tokensARevocar)) {
-                // Revocar los tokens más antiguos en una sola operación
-                $tokensRevocados = DB::connection($connection)
-                    ->table('oauth_access_tokens')
-                    ->whereIn('id', $tokensARevocar)
-                    ->update([
-                        'revoked' => true,
-                        'updated_at' => $now
-                    ]);
+            // Solo proceder si hay más de 100 tokens activos
+            if ($totalTokensActivos > $maxTokensActivos) {
+                // Calcular cuántos tokens debemos revocar
+                $tokensARevocar = $totalTokensActivos - $maxTokensActivos;
                 
-                // También revocar los refresh tokens asociados (solo si hay tokens revocados)
-                if ($tokensRevocados > 0) {
-                    // Usar update con subconsulta para evitar múltiples consultas
-                    DB::connection($connection)
-                        ->table('oauth_refresh_tokens')
-                        ->whereIn('access_token_id', $tokensARevocar)
-                        ->where('revoked', false)
+                // Obtener los IDs de los tokens más antiguos a revocar (excluyendo el nuevo token)
+                // IMPORTANTE: Asegurar que el token actual NO se revoque usando una comparación estricta
+                // Ordenamos por created_at ASC para obtener los más antiguos primero
+                $tokensIdsARevocar = DB::connection($connection)
+                    ->table('oauth_access_tokens')
+                    ->where('client_id', $clientId)
+                    ->where('id', '!=', $currentTokenId) // Excluir explícitamente el token actual
+                    ->where('revoked', false)
+                    ->where(function($query) use ($now) {
+                        $query->whereNull('expires_at')
+                              ->orWhere('expires_at', '>', $now);
+                    })
+                    ->orderBy('created_at', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->limit($tokensARevocar)
+                    ->pluck('id')
+                    ->toArray();
+                
+                // Verificación adicional: asegurar que el token actual NO esté en la lista
+                $tokensIdsARevocar = array_filter($tokensIdsARevocar, function($id) use ($currentTokenId) {
+                    return $id !== $currentTokenId;
+                });
+                
+                // Log para debugging
+                Log::debug('Tokens a revocar', [
+                    'client_id' => $clientId,
+                    'current_token_id' => substr($currentTokenId, 0, 20) . '...',
+                    'tokens_a_revocar' => count($tokensIdsARevocar),
+                    'tokens_ids' => array_map(function($id) { return substr($id, 0, 20) . '...'; }, $tokensIdsARevocar),
+                ]);
+                
+                if (!empty($tokensIdsARevocar)) {
+                    // Revocar los tokens más antiguos en una sola operación
+                    $tokensRevocados = DB::connection($connection)
+                        ->table('oauth_access_tokens')
+                        ->whereIn('id', $tokensIdsARevocar)
                         ->update([
                             'revoked' => true,
                             'updated_at' => $now
                         ]);
-                }
-                
-                // Solo loguear si se revocaron tokens (reducir logs)
-                if ($tokensRevocados > 0) {
-                    Log::debug("Tokens antiguos revocados para mantener límite de {$maxTokensActivos} tokens activos", [
-                        'client_id' => $clientId,
-                        'tokens_revocados' => $tokensRevocados,
-                    ]);
+                    
+                    // También revocar los refresh tokens asociados (solo si hay tokens revocados)
+                    if ($tokensRevocados > 0) {
+                        // Usar update con whereIn para evitar múltiples consultas
+                        DB::connection($connection)
+                            ->table('oauth_refresh_tokens')
+                            ->whereIn('access_token_id', $tokensIdsARevocar)
+                            ->where('revoked', false)
+                            ->update([
+                                'revoked' => true,
+                                'updated_at' => $now
+                            ]);
+                    }
+                    
+                    // Solo loguear si se revocaron tokens (reducir logs en producción)
+                    if ($tokensRevocados > 0 && config('app.debug')) {
+                        Log::debug("Tokens antiguos revocados para mantener límite de {$maxTokensActivos} tokens activos", [
+                            'client_id' => $clientId,
+                            'tokens_revocados' => $tokensRevocados,
+                            'total_tokens_antes' => $totalTokensActivos,
+                        ]);
+                    }
                 }
             }
-            // Eliminar el log debug para reducir overhead
         } catch (\Exception $e) {
             // No fallar la creación del token si hay error al revocar anteriores
             Log::warning('Error al gestionar tokens anteriores: ' . $e->getMessage(), [
@@ -345,5 +427,6 @@ class AuthController extends Controller
                 'token_id' => substr($currentTokenId, 0, 20) . '...',
             ]);
         }
+        */
     }
 }

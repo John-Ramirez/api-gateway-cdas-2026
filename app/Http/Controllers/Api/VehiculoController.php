@@ -14,6 +14,7 @@ use Laravel\Passport\Client;
 use App\Traits\GestionVehiculo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class VehiculoController extends Controller
 {
@@ -28,29 +29,122 @@ class VehiculoController extends Controller
      */
     public function gestionar(Request $request): JsonResponse
     {
+        // Log para verificar que el controlador se está ejecutando
+        Log::info('VehiculoController@gestionar ejecutado', [
+            'path' => $request->path(),
+            'method' => $request->method(),
+            'has_auth_header' => $request->hasHeader('Authorization'),
+        ]);
+        
         try {
-            // Identificar quién está enviando la petición
-            $user = $request->user(); // Usuario autenticado
+            // IMPORTANTE: NO llamar a $request->user() ni usar auth() porque activa Passport automáticamente
+            // y lanza AuthenticationException si el token no es válido según Passport.
+            // En su lugar, obtenemos el client_id directamente del JWT decodificado.
             $client = null;
             
-            // Obtener el client_id del token desde el JWT decodificado
+            // Obtener el token Bearer directamente del header sin usar métodos de Laravel que activen Passport
+            $rawAuthorization = $request->header('Authorization', '');
+            $bearerToken = null;
+            if (!empty($rawAuthorization) && str_starts_with($rawAuthorization, 'Bearer ')) {
+                $bearerToken = substr($rawAuthorization, 7); // Quitar "Bearer "
+            }
+            
+            // Si no hay token, devolver error inmediatamente sin intentar procesar datos
+            if (empty($bearerToken)) {
+                Log::warning('Token Bearer no encontrado en el header Authorization');
+                return response()->json([
+                    'data' => [
+                        'headers' => (object)[],
+                        'original' => [
+                            'name' => 'Alerta',
+                            'state' => 'warning',
+                            'message' => 'Token de autenticación inválido o faltante.',
+                            'aErrores' => ['Token de autenticación inválido o faltante.'],
+                            'aRepetidos' => [],
+                            'proveedor' => 'N/A',
+                        ],
+                        'exception' => null,
+                    ],
+                ], 401, [], JSON_UNESCAPED_UNICODE);
+            }
+            
+            // Validar el token: verificar que existe en la BD y no está revocado
+            // OPTIMIZADO: Validación rápida sin múltiples consultas
+            $tokenValido = false;
+            $clientId = null;
+            $tokenId = null;
+            
             try {
-                $bearerToken = $request->bearerToken();
                 if ($bearerToken) {
                     $parts = explode('.', $bearerToken);
                     if (count($parts) === 3) {
+                        // Decodificar el payload del JWT de forma rápida
                         $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
-                        if (isset($payload['aud'])) {
+                        
+                        if (isset($payload['jti']) && isset($payload['aud'])) {
+                            $tokenId = $payload['jti'];
                             $clientId = $payload['aud'];
-                            $client = Client::on('api_users')->find($clientId);
+                            
+                            // OPTIMIZADO: Una sola consulta para verificar token y obtener cliente
+                            $tokenDb = DB::connection('api_users')
+                                ->table('oauth_access_tokens')
+                                ->where('id', $tokenId)
+                                ->where('client_id', $clientId)
+                                ->where('revoked', false)
+                                ->where(function($query) {
+                                    $query->whereNull('expires_at')
+                                          ->orWhere('expires_at', '>', now());
+                                })
+                                ->first(['id', 'client_id']);
+                            
+                            if ($tokenDb) {
+                                $tokenValido = true;
+                                // Obtener el cliente solo si el token es válido
+                                $client = Client::on('api_users')->find($clientId);
+                            } else {
+                                // Token no encontrado o inválido - log solo en modo debug
+                                if (config('app.debug')) {
+                                    Log::warning('Token inválido o no encontrado', [
+                                        'token_id' => substr($tokenId, 0, 20) . '...',
+                                        'client_id' => $clientId,
+                                    ]);
+                                }
+                            }
+                        } else {
+                            Log::warning('JWT sin jti o aud', [
+                                'has_jti' => isset($payload['jti']),
+                                'has_aud' => isset($payload['aud']),
+                            ]);
                         }
+                    } else {
+                        Log::warning('JWT con formato incorrecto', [
+                            'parts_count' => count($parts),
+                        ]);
                     }
                 }
             } catch (\Exception $e) {
-                // Error no crítico, solo log en modo debug
-                if (config('app.debug')) {
-                    Log::debug('Error al obtener cliente del token: ' . $e->getMessage());
-                }
+                Log::error('Error al validar token: ' . $e->getMessage(), [
+                    'exception' => get_class($e),
+                    'token_preview' => substr($bearerToken ?? '', 0, 40) . '...',
+                ]);
+            }
+            
+            // Si el token no es válido, devolver error
+            if (!$tokenValido) {
+                return response()->json([
+                    'data' => [
+                        'headers' => (object)[],
+                        'original' => [
+                            'name' => 'Alerta',
+                            'state' => 'warning',
+                            'message' => 'Token de autenticación inválido o faltante.',
+                            'aErrores' => ['Token de autenticación inválido o faltante.'],
+                            'aRepetidos' => [],
+                            'proveedor' => 'N/A',
+                        ],
+                        'exception' => null,
+                    ],
+                ], 401, [], JSON_UNESCAPED_UNICODE);
             }
             
             // Determinar si el contenido viene como JSON directo o en form-data
