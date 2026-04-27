@@ -20,5 +20,6 @@ php artisan queue:work database \
     --max-jobs=1000 \
     --max-time=3600 \
     --sleep=3 \
-    --rest
+    --rest \
+    --quiet
 

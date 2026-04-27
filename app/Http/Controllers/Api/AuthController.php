@@ -282,11 +282,13 @@ class AuthController extends Controller
                 throw new \Exception('No se pudo guardar el token en la base de datos');
             }
         }
-        
-        Log::info('Token guardado correctamente', [
-            'token_id' => substr($tokenId, 0, 20) . '...',
-            'client_id' => $client->id,
-        ]);
+ 
+        if (config('app.debug')) {
+            Log::debug('Token guardado correctamente', [
+                'token_id' => substr($tokenId, 0, 20) . '...',
+                'client_id' => $client->id,
+            ]);
+        }
         
         // IMPORTANTE: Deshabilitar completamente la revocación automática de tokens
         // Esto previene que tokens recién creados se revoquen inmediatamente

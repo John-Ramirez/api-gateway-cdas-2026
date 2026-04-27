@@ -19,41 +19,57 @@ use Illuminate\Support\Facades\DB;
 class SincronizacionController extends Controller
 {
     /**
-     * Verifica que el client_id sea 5
+     * Verifica que el token pertenezca al cliente autorizado (client_id 5) o al usuario con id 5.
+     * Permite acceso cuando: client_id del token es 5 O user_id (sub del JWT) es 5.
      */
     private function verificarClientId(Request $request): ?array
     {
         $client = null;
         $clientId = null;
-        
+        $userId = null;
+        $autorizado = false;
+
         try {
             $bearerToken = $request->bearerToken();
             if ($bearerToken) {
                 $parts = explode('.', $bearerToken);
                 if (count($parts) === 3) {
                     $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
-                    if (isset($payload['aud'])) {
-                        $clientId = $payload['aud'];
-                        $client = Client::on('api_users')->find($clientId);
+                    if (is_array($payload)) {
+                        // aud puede ser string o array (estándar JWT)
+                        $aud = $payload['aud'] ?? null;
+                        if ($aud !== null) {
+                            $clientId = is_array($aud) ? (reset($aud) ?: null) : $aud;
+                            $client = $clientId ? Client::on('api_users')->find($clientId) : null;
+                        }
+                        $userId = isset($payload['sub']) ? (int) $payload['sub'] : null;
                     }
                 }
             }
         } catch (\Exception $e) {
             Log::warning('Error al obtener cliente del token: ' . $e->getMessage());
         }
-        
-        if (!$client || (int)$clientId !== 5) {
+
+        // Permitir si client_id es 5 (Bluesky) o si el usuario autenticado tiene id 5
+        if ($clientId !== null && (int) $clientId === 5) {
+            $autorizado = true;
+        }
+        if ($userId === 5) {
+            $autorizado = true;
+        }
+
+        if (!$autorizado) {
             return [
                 'error' => true,
                 'response' => response()->json([
                     'success' => false,
-                    'message' => 'Acceso denegado. Esta ruta solo está disponible para el cliente autorizado.',
+                    'message' => 'Acceso denegado. Esta ruta solo está disponible para el cliente o usuario autorizado.',
                     'error' => 'forbidden'
                 ], 403, [], JSON_UNESCAPED_UNICODE)
             ];
         }
-        
-        return ['error' => false, 'client' => $client, 'clientId' => $clientId];
+
+        return ['error' => false, 'client' => $client, 'clientId' => $clientId, 'userId' => $userId];
     }
 
     /**

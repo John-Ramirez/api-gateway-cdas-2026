@@ -3,8 +3,18 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Response;
 
+// Página principal: redirigir a documentación (HTML estático con pestañas Proveedores / Sedes CDA)
 Route::get('/', function () {
-    return view('welcome');
+    return redirect('documentacion.html')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+});
+Route::get('/api-cdas/public', function () {
+    return redirect('documentacion.html')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+});
+Route::get('/api-cdas/public/', function () {
+    return redirect('documentacion.html')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 });
 
 // Ruta para descargar archivos de ejemplo

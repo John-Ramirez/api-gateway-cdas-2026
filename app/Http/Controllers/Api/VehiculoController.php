@@ -29,12 +29,13 @@ class VehiculoController extends Controller
      */
     public function gestionar(Request $request): JsonResponse
     {
-        // Log para verificar que el controlador se está ejecutando
-        Log::info('VehiculoController@gestionar ejecutado', [
-            'path' => $request->path(),
-            'method' => $request->method(),
-            'has_auth_header' => $request->hasHeader('Authorization'),
-        ]);
+        if (config('app.debug')) {
+            Log::debug('VehiculoController@gestionar ejecutado', [
+                'path' => $request->path(),
+                'method' => $request->method(),
+                'has_auth_header' => $request->hasHeader('Authorization'),
+            ]);
+        }
         
         try {
             // IMPORTANTE: NO llamar a $request->user() ni usar auth() porque activa Passport automáticamente

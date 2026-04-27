@@ -301,9 +301,70 @@
         .description-card h4 {
             color: #2e7d32;
         }
+        /* Botones para cambiar de sección (arriba) */
+        .section-switcher {
+            margin-top: 24px;
+            padding: 20px;
+            background: rgba(0,0,0,0.15);
+            border-radius: 10px;
+            text-align: center;
+        }
+        .section-switcher-label {
+            display: block;
+            font-size: 0.95em;
+            margin-bottom: 12px;
+            opacity: 0.95;
+        }
+        .tabs-wrap {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 14px 28px;
+            background: rgba(255,255,255,0.25);
+            border: 2px solid rgba(255,255,255,0.8);
+            color: white;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.35);
+            border-color: white;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #1e5016;
+            border-color: white;
+        }
+        .content-panel {
+            display: none;
+        }
+        .content-panel.active {
+            display: block;
+        }
+        .email-contact {
+            display: inline-block;
+            background: #e8f5e9;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin: 6px 8px 6px 0;
+            color: #1e5016;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .email-contact:hover {
+            background: #c8e6c9;
+            color: #1e5016;
+        }
     </style>
 </head>
 <body>
+    <!-- Versión página: proveedores + sedes CDA (pestañas) - actualizado 2026-02 -->
     <div class="container">
             <div class="header">
                 <h1>🚗 Sistema de Envíos de Pruebas</h1>
@@ -313,9 +374,22 @@
                          alt="Logo SDA" 
                          onerror="this.style.display='none'">
                 </div>
+                <div class="section-switcher">
+                    <span class="section-switcher-label">Seleccione la sección a consultar:</span>
+                    <div class="tabs-wrap">
+                        <button type="button" class="tab-btn active" data-panel="proveedores" aria-pressed="true">
+                            Proveedores de software
+                        </button>
+                        <button type="button" class="tab-btn" data-panel="sedes-cda" aria-pressed="false">
+                            Sedes de Centros de Diagnóstico Automotor (CDA)
+                        </button>
+                    </div>
+                </div>
             </div>
 
         <div class="content">
+            <!-- Panel: Proveedores de software -->
+            <div id="panel-proveedores" class="content-panel active">
             <!-- Sección 1: Qué es el sistema -->
             <div class="section">
                 <h2><span class="icon">📋</span> ¿Qué es este sistema?</h2>
@@ -779,7 +853,133 @@ Content-Type: application/json
                     </a>
                 </div>
             </div>
+            </div>
+            <!-- Fin panel Proveedores de software -->
+
+            <!-- Panel: Sedes de Centros de Diagnóstico Automotor (CDA) -->
+            <div id="panel-sedes-cda" class="content-panel">
+                <div class="section">
+                    <h2><span class="icon">📋</span> Guía para Sedes de Centros de Diagnóstico Automotor (CDA)</h2>
+                    <p>
+                        Esta sección está dirigida a las <strong>sedes de los Centros de Diagnóstico Automotor (CDA)</strong> 
+                        que participan en el Proyecto de Comunicación Punto a Punto de la Secretaría Distrital de Ambiente. 
+                        Aquí se explica cómo ver la información en la plataforma SIIFMO y cómo registrar o actualizar los datos de acceso.
+                    </p>
+                    <div class="info-box">
+                        Si usted es un <strong>proveedor de software</strong> que integra con la API CDAS, use la pestaña 
+                        <strong>«Proveedores de software»</strong> arriba para ver la documentación técnica.
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2><span class="icon">🔍</span> Cómo ver la información en la plataforma SIIFMO</h2>
+                    <p>
+                        La plataforma <strong>SIIFMO</strong> (Sistema Integrado de Información de Fuentes Móviles) es el sistema 
+                        donde los CDA pueden consultar y gestionar la información relacionada con el Proyecto de Comunicación Punto a Punto.
+                    </p>
+                    <ul>
+                        <li>Una vez que su CDA y sede cuenten con <strong>acceso creado</strong> (ver sección de registro más abajo), 
+                            podrán ingresar a SIIFMO con las credenciales proporcionadas.</li>
+                        <li>En la plataforma podrán <strong>visualizar y consultar</strong> la información que se envía desde su centro 
+                            de diagnóstico en el marco del proyecto.</li>
+                        <li>Es importante que el usuario esté correctamente vinculado al <strong>CDA y a la sede</strong> correspondiente 
+                            para que la información se asocie adecuadamente.</li>
+                    </ul>
+                    <div class="success-box">
+                        <strong>Plataforma SIIFMO:</strong><br>
+                        <a href="https://dev-siifmo.ambientebogota.gov.co/fuentesMoviles/" target="_blank" style="color: #1e5016; font-weight: 600;">
+                            https://dev-siifmo.ambientebogota.gov.co/fuentesMoviles/
+                        </a>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2><span class="icon">📝</span> Registro y actualización de acceso en SIIFMO</h2>
+                    <p>
+                        En el marco del proceso de seguimiento del envío de información del Proyecto de Comunicación Punto a Punto 
+                        de la Secretaría Distrital de Ambiente, es necesario que los Centros de Diagnóstico Automotor (CDA) realicen 
+                        el <strong>registro correspondiente en la plataforma SIIFMO</strong>.
+                    </p>
+
+                    <h3>Registro de nuevo acceso</h3>
+                    <p>Para dicho registro, se debe remitir la siguiente información de la persona que tendrá acceso:</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dato requerido</th>
+                                <th>Descripción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>Nombre completo</strong></td><td>Nombres de la persona que tendrá acceso</td></tr>
+                            <tr><td><strong>Apellidos</strong></td><td>Apellidos completos</td></tr>
+                            <tr><td><strong>Correo electrónico</strong></td><td>A este correo llegará la información de acceso</td></tr>
+                            <tr><td><strong>Número de cédula</strong></td><td>Documento de identidad</td></tr>
+                            <tr><td><strong>NIT del CDA y sede</strong></td><td>NIT del Centro de Diagnóstico Automotor y sede (si aplica)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>Con estos datos se procederá a la creación del acceso con los permisos necesarios para la plataforma.</p>
+
+                    <h3>Actualización de roles (CDA con usuario existente)</h3>
+                    <p>
+                        En caso de que el CDA <strong>ya cuente con un usuario creado previamente</strong> (por ejemplo, cuando se 
+                        otorgaron accesos para la Resolución 2703 – placas autorreguladas), se debe enviar un correo 
+                        <strong>solicitando la actualización de roles</strong>, indicando claramente:
+                    </p>
+                    <ul>
+                        <li>El <strong>CDA</strong> correspondiente</li>
+                        <li>La <strong>sede</strong> correspondiente</li>
+                    </ul>
+                    <p>Esto garantiza la correcta vinculación con la información que será enviada en el Proyecto de Comunicación Punto a Punto.</p>
+                </div>
+
+                <div class="section">
+                    <h2><span class="icon">📩</span> Contacto para envío de información</h2>
+                    <p>
+                        La información solicitada (para <strong>registro nuevo</strong> o para <strong>actualización de roles</strong>) 
+                        debe ser enviada a los siguientes correos electrónicos:
+                    </p>
+                    <p>
+                        <a href="mailto:cdas_fm@ambientebogota.gov.co" class="email-contact">📩 cdas_fm@ambientebogota.gov.co</a>
+                        <a href="mailto:james.sabala@ambientebogota.gov.co" class="email-contact">📩 james.sabala@ambientebogota.gov.co</a>
+                    </p>
+                </div>
+
+                <div class="section">
+                    <h2><span class="icon">ℹ️</span> Información adicional</h2>
+                    <div class="info-box">
+                        <strong>📞 Contacto general:</strong><br>
+                        Para dudas sobre credenciales o integración: 
+                        <a href="mailto:CDAS_FM@ambientebogota.gov.co" style="color: #1e5016; font-weight: 600;">CDAS_FM@ambientebogota.gov.co</a>
+                    </div>
+                    <div class="success-box">
+                        <strong>📊 Plataforma SIIFMO:</strong><br>
+                        Consulta y seguimiento de la información de su CDA y sede:<br>
+                        <a href="https://dev-siifmo.ambientebogota.gov.co/fuentesMoviles/" target="_blank" style="color: #1e5016; font-weight: 600;">
+                            https://dev-siifmo.ambientebogota.gov.co/fuentesMoviles/
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Fin panel Sedes CDA -->
         </div>
     </div>
+    <script>
+        (function() {
+            var tabs = document.querySelectorAll('.tab-btn');
+            var panels = document.querySelectorAll('.content-panel');
+            tabs.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var panelId = 'panel-' + this.getAttribute('data-panel');
+                    tabs.forEach(function(b) { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+                    panels.forEach(function(p) { p.classList.remove('active'); });
+                    this.classList.add('active');
+                    this.setAttribute('aria-pressed', 'true');
+                    var target = document.getElementById(panelId);
+                    if (target) target.classList.add('active');
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

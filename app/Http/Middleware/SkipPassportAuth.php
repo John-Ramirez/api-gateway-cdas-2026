@@ -19,12 +19,13 @@ class SkipPassportAuth
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Log para verificar que el middleware se está ejecutando
-        \Illuminate\Support\Facades\Log::info('SkipPassportAuth middleware ejecutado', [
-            'path' => $request->path(),
-            'method' => $request->method(),
-            'has_auth_header' => $request->hasHeader('Authorization'),
-        ]);
+        if (config('app.debug')) {
+            \Illuminate\Support\Facades\Log::debug('SkipPassportAuth middleware ejecutado', [
+                'path' => $request->path(),
+                'method' => $request->method(),
+                'has_auth_header' => $request->hasHeader('Authorization'),
+            ]);
+        }
         
         // IMPORTANTE: Establecer el usuario como null ANTES de cualquier otra operación
         // Esto previene que Passport intente autenticar automáticamente

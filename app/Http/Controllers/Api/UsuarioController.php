@@ -16,14 +16,55 @@ use Illuminate\Support\Facades\DB;
  * Controlador para sincronización de usuarios
  * 
  * NOTA: Este controlador contiene rutas exclusivas para la herramienta complementaria BlueSky
- * Todas las rutas están restringidas al client_id 5
+ * Rutas accesibles para client_id 5 o usuario autenticado con id 5
  */
 class UsuarioController extends Controller
 {
     /**
+     * Verifica que el token pertenezca al cliente autorizado (client_id 5) o al usuario con id 5.
+     * @return JsonResponse|null Respuesta 403 si no autorizado, null si está autorizado
+     */
+    private function verificarAccesoBluesky(Request $request): ?JsonResponse
+    {
+        $clientId = null;
+        $userId = null;
+
+        try {
+            $bearerToken = $request->bearerToken();
+            if ($bearerToken) {
+                $parts = explode('.', $bearerToken);
+                if (count($parts) === 3) {
+                    $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
+                    if (is_array($payload)) {
+                        $aud = $payload['aud'] ?? null;
+                        if ($aud !== null) {
+                            $clientId = is_array($aud) ? (reset($aud) ?: null) : $aud;
+                        }
+                        $userId = isset($payload['sub']) ? (int) $payload['sub'] : null;
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning('Error al obtener cliente del token: ' . $e->getMessage());
+        }
+
+        $autorizado = ($clientId !== null && (int) $clientId === 5) || $userId === 5;
+
+        if (!$autorizado) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Acceso denegado. Esta ruta solo está disponible para el cliente o usuario autorizado.',
+                'error' => 'forbidden'
+            ], 403, [], JSON_UNESCAPED_UNICODE);
+        }
+
+        return null;
+    }
+
+    /**
      * Sincroniza usuarios desde la base de datos
      * 
-     * Ruta exclusiva para BlueSky - Solo accesible para client_id 5
+     * Ruta exclusiva para BlueSky - Accesible para client_id 5 o usuario id 5
      * 
      * @param Request $request
      * @return JsonResponse
@@ -31,35 +72,11 @@ class UsuarioController extends Controller
     public function sincronizarUsuarios(Request $request): JsonResponse
     {
         try {
-            // Obtener el client_id del token desde el JWT decodificado
-            $client = null;
-            $clientId = null;
-            
-            try {
-                $bearerToken = $request->bearerToken();
-                if ($bearerToken) {
-                    $parts = explode('.', $bearerToken);
-                    if (count($parts) === 3) {
-                        $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
-                        if (isset($payload['aud'])) {
-                            $clientId = $payload['aud'];
-                            $client = Client::on('api_users')->find($clientId);
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                Log::warning('Error al obtener cliente del token: ' . $e->getMessage());
+            $errorResponse = $this->verificarAccesoBluesky($request);
+            if ($errorResponse !== null) {
+                return $errorResponse;
             }
-            
-            // Verificar que el client_id sea 5
-            if (!$client || (int)$clientId !== 5) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Acceso denegado. Esta ruta solo está disponible para el cliente autorizado.',
-                    'error' => 'forbidden'
-                ], 403, [], JSON_UNESCAPED_UNICODE);
-            }
-            
+
             // Obtener el esquema de DATA_STORAGE desde las variables de entorno
             $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
             
@@ -189,7 +206,6 @@ class UsuarioController extends Controller
         } catch (\Exception $e) {
             Log::error('Error al sincronizar usuarios: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'client_id' => $clientId ?? 'N/A'
             ]);
             
             return response()->json([
@@ -211,35 +227,11 @@ class UsuarioController extends Controller
     public function sincronizarUsuariosPersonal(Request $request): JsonResponse
     {
         try {
-            // Obtener el client_id del token desde el JWT decodificado
-            $client = null;
-            $clientId = null;
-            
-            try {
-                $bearerToken = $request->bearerToken();
-                if ($bearerToken) {
-                    $parts = explode('.', $bearerToken);
-                    if (count($parts) === 3) {
-                        $payload = json_decode(base64_decode(str_replace(['-', '_'], ['+', '/'], $parts[1])), true);
-                        if (isset($payload['aud'])) {
-                            $clientId = $payload['aud'];
-                            $client = Client::on('api_users')->find($clientId);
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                Log::warning('Error al obtener cliente del token: ' . $e->getMessage());
+            $errorResponse = $this->verificarAccesoBluesky($request);
+            if ($errorResponse !== null) {
+                return $errorResponse;
             }
-            
-            // Verificar que el client_id sea 5
-            if (!$client || (int)$clientId !== 5) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Acceso denegado. Esta ruta solo está disponible para el cliente autorizado.',
-                    'error' => 'forbidden'
-                ], 403, [], JSON_UNESCAPED_UNICODE);
-            }
-            
+
             // Obtener el esquema de DATA_STORAGE desde las variables de entorno
             $schema = config('database.connections.data_storage.search_path', env('DATA_STORAGE_DB_PREFIX', 'public'));
             
@@ -399,7 +391,6 @@ class UsuarioController extends Controller
         } catch (\Exception $e) {
             Log::error('Error al sincronizar usuarios personal: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'client_id' => $clientId ?? 'N/A'
             ]);
             
             return response()->json([

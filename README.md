@@ -1,59 +1,220 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API CDAS - Control de Emisiones y Calidad del Aire
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST desarrollada en Laravel para la gestión de información de vehículos, sincronización de datos y procesamiento de información relacionada con emisiones y calidad del aire.
 
-## About Laravel
+## 📋 Descripción
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+La API CDAS es una solución completa para la gestión de datos relacionados con el control de emisiones vehiculares. Proporciona endpoints para:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Gestión de vehículos y sus datos de emisiones
+- Autenticación OAuth 2.0 segura
+- Sincronización de datos con sistemas externos (BlueSky)
+- Procesamiento asíncrono de grandes volúmenes de datos
+- Gestión de usuarios y permisos
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 🚀 Inicio Rápido
 
-## Learning Laravel
+### Obtener Token de Acceso
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+POST https://dev-api-gateway.ambientebogota.gov.co/api-cdas/public/api/oauth/token
+Content-Type: application/x-www-form-urlencoded
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+grant_type=client_credentials&client_id=TU_CLIENT_ID&client_secret=TU_CLIENT_SECRET
+```
 
-## Laravel Sponsors
+### Ejemplo de Uso
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+# Obtener token
+curl -X POST "https://dev-api-gateway.ambientebogota.gov.co/api-cdas/public/api/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials&client_id=12&client_secret=TU_SECRET"
 
-### Premium Partners
+# Usar token para gestionar vehículo
+curl -X POST "https://dev-api-gateway.ambientebogota.gov.co/api-cdas/public/api/gestionarVehiculo" \
+  -H "Authorization: Bearer TU_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data": [{"vin": "ABC123", "placa": "XYZ789", ...}]}'
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## 📚 Documentación
 
-## Contributing
+Toda la documentación técnica está disponible en la carpeta [`docs/`](./docs/):
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- **[Documentación Principal](./docs/README.md)** - Índice completo de documentación
+- **[Stack Tecnológico](./docs/stack-tecnologico.md)** - Tecnologías y herramientas utilizadas
+- **[Funcionamiento de la API](./docs/funcionamiento-api.md)** - Arquitectura y funcionamiento
+- **[Endpoints](./docs/endpoints.md)** - Documentación completa de todos los endpoints
+- **[Autenticación](./docs/autenticacion.md)** - Sistema OAuth 2.0 y gestión de tokens
+- **[Estructura del Proyecto](./docs/estructura-proyecto.md)** - Organización de archivos y directorios
+- **[Instalación y Configuración](./docs/instalacion-configuracion.md)** - Guía de instalación
 
-## Code of Conduct
+### Reportes
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- **[Estado del Servidor](./docs/reportes/estado-servidor.md)** - Estado actual del servidor y servicios
+- **[Resumen Ejecutivo](./docs/reportes/resumen-ejecutivo.md)** - Resumen del proyecto y estadísticas
+- **[Reporte de Actividades](./docs/reportes/reporte-actividades.md)** - Historial de desarrollo
 
-## Security Vulnerabilities
+## 🛠️ Tecnologías
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- **Framework:** Laravel 12.37.0
+- **PHP:** 8.4.14
+- **Base de Datos:** PostgreSQL
+- **Autenticación:** OAuth 2.0 (Laravel Passport 13.4)
+- **Procesamiento Asíncrono:** Laravel Queue (Database Driver)
+- **Servidor Web:** Apache 2.4
 
-## License
+## 📦 Requisitos
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- PHP 8.4+
+- Composer 2.7+
+- PostgreSQL
+- Apache 2.4+ con mod_rewrite
+- PHP-FPM 8.4
+
+## 🔧 Instalación
+
+Ver la guía completa de instalación en [Instalación y Configuración](./docs/instalacion-configuracion.md).
+
+### Pasos Básicos
+
+```bash
+# Instalar dependencias
+composer install --no-dev --optimize-autoloader
+
+# Configurar entorno
+cp .env.example .env
+php artisan key:generate
+
+# Configurar base de datos en .env
+# ...
+
+# Ejecutar migraciones
+php artisan migrate
+
+# Generar claves OAuth
+php artisan passport:keys --force
+
+# Configurar permisos
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R 775 storage bootstrap/cache
+```
+
+## 🔐 Autenticación
+
+La API utiliza OAuth 2.0 con Laravel Passport. Todos los endpoints protegidos requieren un token Bearer válido.
+
+Para más información, consulta la [documentación de autenticación](./docs/autenticacion.md).
+
+## 📡 Endpoints Principales
+
+### Autenticación
+- `POST /api/oauth/token` - Obtener token de acceso
+
+### Gestión de Vehículos
+- `POST /api/gestionarVehiculo` - Gestionar datos de vehículos
+- `POST /api/tablaVehiculos` - Obtener tabla de vehículos
+
+### Sincronización (BlueSky - Solo client_id 5)
+- `POST /api/sincronizarMarcas` - Sincronizar marcas
+- `POST /api/sincronizarLineas` - Sincronizar líneas
+- `POST /api/sincronizarClases` - Sincronizar clases
+- Y 25+ endpoints adicionales de sincronización
+
+Ver la [documentación completa de endpoints](./docs/endpoints.md) para más detalles.
+
+## 🔄 Procesamiento Asíncrono
+
+La API utiliza colas de Laravel para procesamiento asíncrono de trabajos pesados:
+
+- **Cola `vehiculos`:** Procesamiento de vehículos
+- **Cola `errores`:** Guardado de errores
+- **Cola `default`:** Trabajos generales
+
+El queue worker debe estar corriendo:
+
+```bash
+php artisan queue:work database --queue=vehiculos,errores,default
+```
+
+## 📊 Estructura del Proyecto
+
+```
+api-cdas/
+├── app/                    # Código fuente
+│   ├── Http/Controllers/   # Controladores
+│   ├── Models/             # Modelos Eloquent
+│   ├── Jobs/               # Jobs asíncronos
+│   └── Traits/             # Traits reutilizables
+├── config/                 # Configuraciones
+├── database/               # Migraciones
+├── docs/                   # Documentación
+├── routes/                 # Rutas
+└── storage/               # Almacenamiento y logs
+```
+
+Ver [Estructura del Proyecto](./docs/estructura-proyecto.md) para más detalles.
+
+## 🧪 Comandos Útiles
+
+### Gestión de Tokens
+
+```bash
+# Listar tokens activos
+php artisan app:listar-tokens-activos
+
+# Reiniciar tokens
+php artisan app:reiniciar-tokens
+
+# Limpiar tokens viejos
+php artisan app:limpiar-tokens-viejos --dias=30
+```
+
+### Colas
+
+```bash
+# Ver trabajos pendientes
+php artisan queue:monitor database:vehiculos,database:errores,database:default
+
+# Ver trabajos fallidos
+php artisan queue:failed
+
+# Reintentar trabajos fallidos
+php artisan queue:retry all
+```
+
+## 📝 Logs
+
+Los logs se encuentran en `storage/logs/`:
+
+- `laravel-YYYY-MM-DD.log` - Logs generales de Laravel
+- `queue-worker.log` - Logs del queue worker
+
+## 🔒 Seguridad
+
+- Autenticación OAuth 2.0 con tokens JWT
+- Validación exhaustiva de datos de entrada
+- Protección contra inyección SQL (Eloquent ORM)
+- Revocación automática de tokens anteriores
+- Logging y auditoría de operaciones
+
+## 📄 Licencia
+
+Este proyecto está bajo la licencia MIT.
+
+## 🤝 Contribuir
+
+Para contribuir al proyecto:
+
+1. Crear una rama desde `master`
+2. Realizar cambios
+3. Crear un pull request con descripción detallada
+
+## 📞 Soporte
+
+Para soporte técnico o consultas, contactar al equipo de desarrollo.
+
+---
+
+**Última actualización:** Febrero 2026
